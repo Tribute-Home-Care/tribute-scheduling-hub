@@ -98,6 +98,9 @@ th{ text-align:left; font-size:11px; font-weight:700; letter-spacing:.08em; text
 td{ padding:11px 10px; font-size:14px; vertical-align:top; border-top:1px solid var(--line); }
 th:first-child, td:first-child{ padding-left:14px; } th:last-child, td:last-child{ padding-right:14px; }
 tr.alt td{ background:#FBFAF8; }
+.bym tr.state td{ background:var(--sb); font-weight:600; } .bym tr.state td.nm{ font-weight:700; }
+.bym tr.mkt td.nm{ padding-left:30px; font-weight:500; }
+.bym tr.total td{ border-top:2px solid var(--line-2); }
 td.r, th.r{ text-align:right; }
 .today-list tr.hot td:first-child{ box-shadow:inset 3px 0 0 var(--bad); }
 .today-list tr.warm td:first-child{ box-shadow:inset 3px 0 0 var(--warn); }
@@ -763,20 +766,25 @@ function renderNumbers(){
     'Gross margin and overtime show the latest week payroll has run for, so they can be a week or two behind the others. The numbers are by market: Viv does not record which Scheduling Partner filled a visit.';
   renderByMarket();
 }
+/* State rows are the state's markets added together and then scored, the same
+ * way the Scheduling KSF builds a state: gross margin for Massachusetts is
+ * total margin dollars over total revenue across its four markets, never an
+ * average of four percentages. */
 function byMarketHtml(){
   var weeks = closedWeeks(), rows = (feed && feed.rows) || [];
-  var html = '<table><thead><tr><th>Market</th><th class="r">Open today</th><th class="r">Open 7 days</th>' +
+  var line = function(label, mk, cls){
+    var o0 = 0, o7 = 0;
+    rows.forEach(function(r){ if (r.du < 0 || mk.indexOf(r.market) < 0) return; if (r.du === 0) o0++; if (r.du <= 6) o7++; });
+    return '<tr class="' + cls + '"><td class="nm" style="white-space:nowrap">' + esc(label) + '</td><td class="num r" style="' + (o0 ? 'color:var(--bad);font-weight:600' : 'color:var(--ink-3)') + '">' + o0 + '</td><td class="num r">' + o7 + '</td>' +
+      METRICS.map(function(m){ return '<td class="num r">' + fmtVal(scoreMetric(m, mk, weeks).cur, m.fmt) + '</td>'; }).join('') + '</tr>';
+  };
+  var html = '<table class="bym"><thead><tr><th>State and market</th><th class="r">Open today</th><th class="r">Open 7 days</th>' +
     METRICS.map(function(m){ return '<th class="r" title="' + esc(m.help) + '">' + esc(m.label) + '</th>'; }).join('') + '</tr></thead><tbody>';
   STATES.forEach(function(s){
-    html += '<tr><td colspan="' + (3 + METRICS.length) + '" class="ct" style="background:var(--sb);padding-top:8px;padding-bottom:8px">' + esc(s.key) + '</td></tr>';
-    s.markets.forEach(function(mkt){
-      var o0 = 0, o7 = 0;
-      rows.forEach(function(r){ if (r.market !== mkt || r.du < 0) return; if (r.du === 0) o0++; if (r.du <= 6) o7++; });
-      html += '<tr><td class="nm" style="white-space:nowrap">' + esc(mkt) + '</td><td class="num r" style="' + (o0 ? 'color:var(--bad);font-weight:600' : 'color:var(--ink-3)') + '">' + o0 + '</td><td class="num r">' + o7 + '</td>' +
-        METRICS.map(function(m){ return '<td class="num r">' + fmtVal(scoreMetric(m, [mkt], weeks).cur, m.fmt) + '</td>'; }).join('') + '</tr>';
-    });
+    html += line(s.key, s.markets, 'state');
+    if (s.markets.length > 1) s.markets.forEach(function(mkt){ html += line(mkt, [mkt], 'mkt'); });
   });
-  return html + '</tbody></table>';
+  return html + line('All markets', ALL_MARKETS, 'state total') + '</tbody></table>';
 }
 function renderByMarket(){
   var box = el('byMarket'), show = view.mode === 'team' && patch;
