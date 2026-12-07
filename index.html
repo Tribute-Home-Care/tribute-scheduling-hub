@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scheduling Hub · Tribute Home Care</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23FF671F'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* The look is the CSM Hub's (tribute-csm-hub/v2/redesign.css): same tokens, same
+   left rail, same "work top to bottom" home page, so the two hubs read as one
+   family. Orange is brand and primary action only; red, amber and green carry
+   status. */
+:root{
+  --canvas:#F7F6F4; --surface:#FFFFFF; --surface-2:#F1EFEC; --line:#E8E4E0; --line-2:#D6D0CB;
+  --ink:#231F20; --ink-2:#5E5557; --ink-3:#6E6568; --head:#3A3335;
+  --brand:#C95018; --brand-ink:#A8400F; --brand-soft:#FBEEE6; --brand-pure:#FF671F;
+  --bad:#B42318; --bad-bg:#FBECEA; --warn:#93610A; --warn-bg:#FAF2E0; --pos:#2E7A57; --pos-bg:#E8F2EC;
+  --info:#3F5E9E; --info-bg:#EDF1F8; --none-bg:#F1EFEC; --plum:#8A1A57; --plum-bg:#F6E7EF;
+  --r:10px; --r-sm:8px; --r-xs:7px;
+  --e1:0 1px 2px rgba(35,31,32,.04); --e2:0 8px 28px rgba(35,31,32,.08), 0 1px 3px rgba(35,31,32,.05);
+  --sb:#FBFAF8; --sb-2:#F0EDEA; --sw:236px;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; height:100%; }
+body{ font-family:"Source Sans 3",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:15px; line-height:1.5; color:var(--ink); background:var(--canvas); }
+button{ font:inherit; color:inherit; cursor:pointer; }
+a{ color:inherit; }
+h1,h2,h3{ margin:0; color:var(--head); letter-spacing:-.01em; }
+.num{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+:focus-visible{ outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--brand); border-radius:var(--r-xs); }
+.hidden{ display:none !important; }
+
+/* Left rail */
+.sidebar{ position:fixed; inset:0 auto 0 0; width:var(--sw); background:var(--sb); border-right:1px solid var(--line); display:flex; flex-direction:column; z-index:30; }
+.sb-brand{ padding:18px 18px 4px; }
+.sb-brand img{ width:104px; height:auto; display:block; mix-blend-mode:multiply; }
+.sb-brand p{ margin:6px 0 0; font-size:12px; font-weight:500; color:var(--ink-2); }
+.sb-who{ display:flex; align-items:center; gap:10px; width:calc(100% - 20px); margin:10px 10px 4px; padding:9px 10px; border-radius:var(--r-xs); border:none; background:none; text-align:left; }
+button.sb-who:hover{ background:var(--sb-2); }
+.av{ width:28px; height:28px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:10.5px; font-weight:600; flex:none; }
+.sb-wname{ font-size:13.5px; font-weight:600; line-height:1.25; }
+.sb-wsub{ font-size:12px; color:var(--ink-2); line-height:1.25; }
+.sb-nav{ flex:1; overflow-y:auto; padding:4px 0 8px; }
+.nav-sec{ font-size:11.5px; font-weight:600; color:var(--ink-3); padding:16px 18px 5px; }
+.nav-item{ display:flex; align-items:center; gap:10px; width:calc(100% - 20px); padding:7px 10px; margin:1px 10px; border-radius:var(--r-xs); border:none; background:none; text-align:left; font-size:14.5px; font-weight:500; color:var(--ink-2); }
+.nav-item:hover{ background:var(--sb-2); color:var(--ink); }
+.nav-item.active{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 0 0 1px var(--line), var(--e1); }
+.nav-item svg{ width:17px; height:17px; flex:none; stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.75; }
+.nav-item.active svg{ opacity:1; color:var(--brand); }
+.nav-item span.t{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nav-cnt{ margin-left:auto; font-size:12.5px; font-weight:600; color:var(--brand-ink); font-variant-numeric:tabular-nums; }
+.nav-cnt.zero{ color:var(--ink-3); font-weight:500; }
+.nav-empty{ padding:2px 20px 4px; font-size:12.5px; color:var(--ink-3); }
+.sb-foot{ padding:10px 18px 12px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-3); }
+.sb-foot .nav-item{ width:calc(100% + 16px); margin:0 -8px 6px; }
+
+/* Main */
+.main{ margin-left:var(--sw); min-height:100%; display:flex; flex-direction:column; }
+.banner{ background:var(--brand-soft); color:var(--brand-ink); font-size:13.5px; padding:8px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.topbar{ height:54px; flex:none; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 22px; }
+.topbar .ttl{ font-size:15px; font-weight:600; color:var(--head); }
+.topbar .scope{ font-size:13.5px; color:var(--ink-2); font-weight:500; text-align:right; }
+.page{ padding:8px 22px 40px; max-width:1320px; width:100%; }
+.greet{ font-size:23px; font-weight:600; }
+.sub{ font-size:14px; color:var(--ink-2); margin-top:2px; }
+.btn{ display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:var(--r-sm); border:1px solid var(--line-2); background:var(--surface); font-size:13.5px; font-weight:600; color:var(--ink); white-space:nowrap; }
+.btn:hover{ background:var(--surface-2); }
+.btn.primary{ background:var(--brand); border-color:var(--brand); color:#fff; }
+.btn.primary:hover{ background:var(--brand-ink); }
+.btn.sm{ height:26px; padding:0 10px; font-size:12.5px; border-radius:999px; }
+.link{ background:none; border:none; padding:0; color:var(--brand-ink); font-weight:600; font-size:13.5px; }
+.link:hover{ text-decoration:underline; }
+
+.attn{ display:grid; grid-template-columns:repeat(auto-fit, minmax(172px, 1fr)); gap:10px; margin:18px 0 16px; max-width:840px; }
+.attn-card{ text-align:left; background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--line-2); border-radius:var(--r); padding:12px 14px; transition:box-shadow .18s, transform .18s; }
+.attn-card:hover{ box-shadow:var(--e2); transform:translateY(-1px); }
+.attn-card.bad{ border-left-color:var(--bad); } .attn-card.warn{ border-left-color:var(--warn); } .attn-card.info{ border-left-color:var(--info); }
+.attn-n{ font-family:var(--mono); font-size:27px; font-weight:600; line-height:1; letter-spacing:-.02em; color:var(--ink-3); }
+.attn-card.bad .attn-n{ color:var(--bad); } .attn-card.warn .attn-n{ color:var(--warn); } .attn-card.info .attn-n{ color:var(--info); }
+.attn-l{ font-size:13.5px; font-weight:600; margin-top:6px; line-height:1.3; }
+.attn-s{ font-size:12.5px; color:var(--ink-3); margin-top:2px; }
+
+.cols{ display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:start; }
+@media (max-width:1100px){ .cols{ grid-template-columns:1fr; } }
+.card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--e1); overflow:hidden; }
+.card + .card{ margin-top:14px; }
+.ch{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:12px 14px 8px; }
+.ct{ font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); }
+.cs{ font-size:12.5px; color:var(--ink-3); }
+.cb{ padding:0 14px 14px; }
+table{ width:100%; border-collapse:collapse; }
+th{ text-align:left; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); padding:6px 10px; }
+td{ padding:11px 10px; font-size:14px; vertical-align:top; border-top:1px solid var(--line); }
+th:first-child, td:first-child{ padding-left:14px; } th:last-child, td:last-child{ padding-right:14px; }
+tr.alt td{ background:#FBFAF8; }
+td.r, th.r{ text-align:right; }
+.today-list tr.hot td:first-child{ box-shadow:inset 3px 0 0 var(--bad); }
+.today-list tr.warm td:first-child{ box-shadow:inset 3px 0 0 var(--warn); }
+.nm{ font-weight:600; }
+.why b{ font-weight:600; } .why .bad{ color:var(--bad); } .why .warn{ color:var(--warn); } .why .det{ display:block; font-size:13px; color:var(--ink-2); margin-top:1px; }
+.pill{ display:inline-block; border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; white-space:nowrap; background:var(--none-bg); color:var(--ink-2); }
+.pill.long{ background:var(--info-bg); color:var(--info); } .pill.short{ background:var(--pos-bg); color:var(--pos); }
+.pill.overnight{ background:var(--plum-bg); color:var(--plum); } .pill.live_in, .pill.new{ background:var(--warn-bg); color:var(--warn); }
+.empty{ padding:18px 20px; border:1px dashed var(--line-2); border-radius:var(--r); color:var(--ink-2); font-size:14.5px; background:var(--surface); }
+.foot-row{ padding:10px 14px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-3); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+
+.kv{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.kv:first-child{ border-top:none; }
+.kv .k{ font-size:13.5px; color:var(--ink-2); } .kv .v{ font-family:var(--mono); font-weight:600; font-size:15px; }
+.kv .d{ display:block; font-size:12px; text-align:right; }
+.up-good,.down-good{ color:var(--pos); } .up-bad,.down-bad{ color:var(--bad); } .flat{ color:var(--ink-3); }
+.daybar{ display:grid; grid-template-columns:92px 1fr 28px; align-items:center; gap:8px; padding:5px 0; font-size:13.5px; background:none; border:none; width:100%; text-align:left; }
+.daybar i{ display:block; height:8px; border-radius:4px; background:var(--line-2); }
+.daybar.today i{ background:var(--bad); } .daybar.tom i{ background:var(--warn); }
+.daybar .n{ text-align:right; font-family:var(--mono); font-weight:600; }
+
+.kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; }
+.kpi{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; box-shadow:var(--e1); }
+.kpi .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.kpi .val{ font-family:var(--mono); font-size:27px; font-weight:600; letter-spacing:-.02em; margin-top:4px; }
+.kpi .dl{ font-size:13px; margin-top:2px; } .kpi .wk{ font-size:12.5px; color:var(--ink-3); margin-top:2px; }
+.note{ font-size:13px; color:var(--ink-3); margin:12px 0 0; max-width:900px; }
+
+details.day > summary{ list-style:none; cursor:pointer; padding:11px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:600; border-top:1px solid var(--line); }
+details.day:first-child > summary{ border-top:none; }
+details.day > summary::-webkit-details-marker{ display:none; }
+details.day > summary:hover{ background:var(--sb); }
+
+.tools{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; }
+.tool{ position:relative; }
+.tool > button.open{ display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:12px 42px 12px 14px; transition:box-shadow .18s; }
+.tool > button.open:hover{ box-shadow:var(--e2); }
+.tool .tn{ font-weight:600; font-size:14.5px; } .tool .td{ font-size:13px; color:var(--ink-2); margin-top:2px; line-height:1.35; }
+.star{ position:absolute; top:8px; right:8px; border:none; background:none; font-size:17px; line-height:1; color:var(--line-2); padding:5px; border-radius:var(--r-xs); }
+.star.on{ color:var(--brand-pure); } .star:hover{ background:var(--surface-2); } .star[disabled]{ cursor:default; opacity:.5; }
+.grp{ font-size:13.5px; font-weight:600; margin:20px 0 8px; } .grp:first-child{ margin-top:0; }
+
+#p-tool{ flex:1; display:flex; flex-direction:column; }
+#frame{ flex:1; width:100%; border:0; border-top:1px solid var(--line); background:#fff; min-height:calc(100vh - 54px); }
+
+dialog{ border:1px solid var(--line); border-radius:14px; padding:0; width:560px; max-width:92vw; box-shadow:0 24px 64px rgba(35,31,32,.18); color:var(--ink); }
+dialog::backdrop{ background:rgba(35,31,32,.35); }
+.dlg{ padding:22px; }
+.dlg h3{ font-size:19px; font-weight:600; } .dlg p{ font-size:13.5px; color:var(--ink-2); margin:4px 0 16px; }
+.chip{ border:1px solid var(--line-2); border-radius:999px; padding:5px 13px; font-size:13.5px; font-weight:500; color:var(--ink-2); background:#fff; }
+.chip.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.field{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-2); }
+.field input{ display:block; width:100%; margin-top:4px; height:34px; border:1px solid var(--line-2); border-radius:var(--r-sm); padding:0 10px; font:inherit; color:var(--ink); }
+.who-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+.who-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px 10px; text-align:center; }
+.who-card:hover{ box-shadow:var(--e2); } .who-card.on{ box-shadow:0 0 0 2px var(--brand); }
+.who-card .av{ margin:0 auto 8px; width:34px; height:34px; font-size:12px; }
+.who-card .n{ font-weight:600; font-size:14px; line-height:1.25; } .who-card .s{ font-size:12.5px; color:var(--ink-2); }
+
+@media (max-width:820px){ .sidebar{ position:static; width:auto; } .main{ margin-left:0; } .sb-nav{ max-height:240px; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.28.1/lib/msal-browser.min.js"></script>
+<script src="./entra-auth.js?v=2026-12-07b"></script>
+<script src="./brand.js?v=2026-12-07a"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sb-brand"><img id="logo" alt="Tribute Home Care" /><p>Scheduling Hub · 2026</p></div>
+  <div id="who"></div>
+  <nav class="sb-nav" id="nav" aria-label="Scheduling Hub"></nav>
+  <div class="sb-foot">
+    <button class="nav-item" id="setupBtn"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span class="t">My markets</span></button>
+    <div>Remarkable, personified.</div>
+    <div id="saveState" style="margin-top:2px"></div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="banner hidden" id="banner"><span id="bannerText"></span><button class="btn sm" id="bannerBack">Back to my hub</button></div>
+  <div class="topbar">
+    <span class="ttl" id="pageTitle">Home</span>
+    <span style="display:flex;align-items:center;gap:10px">
+      <button class="btn hidden" id="ciSignin">Sign in to Call Intelligence</button>
+      <button class="btn hidden" id="frameReload">Reload</button>
+      <span class="scope" id="scope"></span>
+    </span>
+  </div>
+
+  <section class="page" id="p-home">
+    <h1 class="greet" id="greeting"></h1>
+    <div class="sub" id="subGreeting"></div>
+    <div class="attn" id="attn"></div>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="ch"><span class="ct">Today's list · work top to bottom</span><span class="cs" id="listStamp"></span></div>
+          <div id="todayList"><div class="cb cs">Loading open visits…</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="card"><div class="ch"><span class="ct" id="railNumTitle">My numbers</span><button class="link" data-go="numbers">All numbers</button></div><div class="cb" id="railNums"><span class="cs">Loading…</span></div></div>
+        <div class="card"><div class="ch"><span class="ct">Coming up</span><span class="cs">Open visits, next 7 days</span></div><div class="cb" id="railDays"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page hidden" id="p-visits">
+    <div class="sub" id="visitsSub" style="margin-bottom:12px"></div>
+    <div class="card" id="visitsCard"></div>
+  </section>
+
+  <section class="page hidden" id="p-numbers">
+    <div class="kpis" id="kpis"></div>
+    <p class="note" id="numNote"></p>
+    <div class="card hidden" id="byMarket" style="margin-top:16px; overflow-x:auto"></div>
+  </section>
+
+  <section class="page hidden" id="p-tools">
+    <div class="sub" style="margin-bottom:16px">Star the tools you use and they appear in your menu on the left. Every tool opens here, inside the hub.</div>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="page hidden" id="p-team">
+    <h1 class="greet">Team overview</h1>
+    <div class="sub" id="teamSub"></div>
+    <div class="attn" id="teamAttn"></div>
+    <div class="card">
+      <div class="ch"><span class="ct">Scheduling Partners</span><button class="btn sm primary" id="addPerson">Add a person</button></div>
+      <div id="team" style="overflow-x:auto"></div>
+    </div>
+    <p class="note">Each row is that person's markets: the open visits they are responsible for today, and last week's numbers for those markets. Two people who share a market share its numbers, because Viv does not record which Scheduling Partner filled a visit. You set each person's markets; they choose their own tools.</p>
+    <div class="card" style="margin-top:16px"><div class="ch"><span class="ct">By market</span><span class="cs">Open visits now, and the latest closed week</span></div><div id="byMarketTeam" style="overflow-x:auto"></div></div>
+  </section>
+
+  <section class="hidden" id="p-tool"><iframe id="frame" title="Scheduling tool" allow="clipboard-write; fullscreen"></iframe></section>
+</div>
+
+<dialog id="setupDlg"><div class="dlg">
+  <h3 id="setupTitle">My markets</h3>
+  <p id="setupHelp"></p>
+  <div id="setupWho" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+    <label class="field">Work email<input id="whoEmail" type="email" autocomplete="off" placeholder="first.last@tributehomecare.com" /></label>
+    <label class="field">Name<input id="whoName" type="text" autocomplete="off" /></label>
+  </div>
+  <div id="setupMarkets"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px">
+    <span id="setupNote" style="font-size:13px;color:var(--bad)"></span>
+    <span style="display:flex;gap:8px"><button class="btn" id="setupCancel">Cancel</button><button class="btn primary" id="setupSave">Save</button></span>
+  </div>
+</div></dialog>
+
+<dialog id="whoDlg" style="width:640px"><div class="dlg">
+  <h3>Whose hub?</h3>
+  <p>Open your own hub, the whole team together, or one person's hub the way they see it.</p>
+  <div class="who-grid" id="whoGrid"></div>
+  <div style="text-align:right;margin-top:18px"><button class="btn" id="whoClose">Close</button></div>
+</div></dialog>
+
+<script>
+/* Scheduling Hub: a Scheduling Partner's own landing page, laid out like the
+ * CSM Hub (left rail, a "work top to bottom" home page, one page per job).
+ *
+ * Its own site, owning almost no data. It reads three feeds from tribute-api:
+ *   open_visits        the open-visit rows Scheduling Fill reads
+ *   scheduling_patch   the per-market weekly snapshot behind the Scheduling KSF
+ *   sched_hub          each person's saved setup, and the director's team view
+ * Everything else is a tool that already exists somewhere (the Scheduling Suite,
+ * the KSF site, Call Intelligence), opened INSIDE this page in a frame.
+ *
+ * NUMBERS are the Scheduling KSF narrowed to the person's markets. The formulas
+ * are the KSF page's own (scheduling.html computeRow); if one changes there it
+ * has to change here. The snapshot is per market, not per person: nothing in Viv
+ * says which Scheduling Partner filled a visit.
+ *
+ * SAVED SETUP. Markets and starred tools are saved through sched_hub so they
+ * follow the person and the director can see and assign them. If that feed is
+ * not reachable the page still works from this browser's own copy and says so. */
+
+var API = 'https://tribute-api-prod-bkc4hfcwf3f2f6bf.centralus-01.azurewebsites.net/api/vivProxy';
+var SUITE = 'https://andrewdobsonn-cell.github.io/Tribute-Operating-System/';
+var KSF = 'https://tribute-home-care.github.io/TributeKSFs/';
+/* Preview on this computer only: use the local copies of the Suite and KSF sites
+ * that already carry the sign-in handoff. Has no effect on the published hub. */
+if (location.hostname === 'localhost') { SUITE = 'http://localhost:8001/'; KSF = 'http://localhost:8002/'; }
+var CI = 'https://tribute-call-intel-app.agreeablefield-f3120a94.centralus.azurecontainerapps.io';
+var VIV = 'https://tribute.mavencare.com';
+
+var STATES = [
+  { key:'Massachusetts', markets:['Boston','MetroWest Boston','North of Boston','South of Boston'] },
+  { key:'Maryland',      markets:['Baltimore','Annapolis','Bethesda'] },
+  { key:'Illinois',      markets:['Chicago'] }
+];
+var ALL_MARKETS = STATES.reduce(function(a,s){ return a.concat(s.markets); }, []);
+
+/* Every tool under Scheduling in the Intelligence Hub, every Scheduling Suite
+ * tile, and the Scheduling Partner menu in Call Intelligence. {me} becomes the
+ * signed-in email, which is how Call Intelligence addresses a person's own
+ * pages. ci:true marks pages served by Call Intelligence. */
+var TOOLS = [
+  { group:'Work the board', items:[
+    { id:'desk',      name:'Scheduling Desk',    desc:'Every open visit, the ranked shortlist, and the agent that texts caregivers for you', url:CI+'/desk', ci:true },
+    { id:'fill',      name:'Scheduling Fill',    desc:'Open visits, open booking sets, time off, and who could take each visit', url:SUITE+'scheduling_fill.html' },
+    { id:'holiday',   name:'Holiday Coverage',   desc:'Who said yes to which holiday, and what still needs a caregiver', url:CI+'/holiday/planning', ci:true },
+    { id:'extra',     name:'Extra Days',         desc:'Extra days caregivers offered beyond their usual availability', url:CI+'/extra-days', ci:true },
+    { id:'visits',    name:'Visit lookup',       desc:'Look up any visit, its shortlist and its history', url:CI+'/visits', ci:true },
+    { id:'offers',    name:'My offers',          desc:'Offers you have out to caregivers and how they answered', url:CI+'/offers', ci:true },
+    { id:'afterhours',name:'After Hours',        desc:'What the overnight and weekend team handled', url:'https://tribute-home-care.github.io/tribute-afterhours/' }
+  ]},
+  { group:'Find a caregiver', items:[
+    { id:'analyzer',  name:'Availability Analyzer', desc:'Who is free on which days, by market and visit type', url:SUITE+'availability_analyzer.html' },
+    { id:'supplymap', name:'Caregiver Supply Map',  desc:'Caregivers on a map, by distance from a client', url:SUITE+'caregiver_supply_map.html' },
+    { id:'util',      name:'Caregiver Utilization', desc:'Who has room for more hours and who is full', url:SUITE+'caregiver_utilization_v2.html' },
+    { id:'hours',     name:'Caregiver Hours',       desc:'Hours worked against hours wanted', url:SUITE+'caregiver_hours.html' },
+    { id:'surplus',   name:'Net Surplus',           desc:'Long-hours capacity against demand, by market or client address', url:SUITE+'net_surplus.html' },
+    { id:'sayyes',    name:'Say-Yes Advisor',       desc:'Can we take this new client? What it would take to say yes', url:CI+'/intake/say-yes', ci:true },
+    { id:'caregivers',name:'Caregivers',            desc:'A caregiver’s calls, preferences and what they have told us', url:CI+'/caregivers', ci:true }
+  ]},
+  { group:'Check the work', items:[
+    { id:'ksf',       name:'Scheduling KSF',        desc:'The full scheduling scorecard, every market and week', url:KSF+'scheduling.html' },
+    { id:'audit',     name:'Weekly Audit',          desc:'Exceptions on the closed week: rates, travel, EVV, coverage', url:SUITE+'tribute_audit.html' },
+    { id:'uber',      name:'Uber Reconciliation',   desc:'Rides matched to visits, and who pays for each', url:KSF+'reconciliation.html' },
+    { id:'tsadmin',   name:'Tribute Secure Admin Time', desc:'Guaranteed hours paid without a visit, by caregiver', url:KSF+'tsadmin.html' },
+    { id:'sunday',    name:'Sunday at Hire',        desc:'Caregivers who offered Sundays when hired and have since dropped them', url:KSF+'sunday.html' },
+    { id:'sundayloss',name:'Sunday Coverage Loss',  desc:'How much Sunday coverage has been lost, and where', url:KSF+'sunday_coverage.html' }
+  ]},
+  { group:'Calls', items:[
+    { id:'calls',     name:'My calls',          desc:'Your recorded calls, with the summary and follow-ups for each', url:CI+'/calls', ci:true },
+    { id:'coaching',  name:'My coaching',       desc:'Your coaching report: what is working on your calls and what to try next', url:CI+'/schedulers/{me}/coaching', ci:true },
+    { id:'ask',       name:'Ask',               desc:'Ask a question about what caregivers have said on calls and in texts', url:CI+'/chat', ci:true },
+    { id:'corrections', name:'Corrections',     desc:'Review what the team marked wrong before it changes summaries and coaching', url:CI+'/feedback/review', ci:true, director:true },
+    { id:'mytasks',   name:'My tasks',          desc:'Follow-ups that came out of your calls', url:CI+'/schedulers/{me}/tasks', ci:true },
+    { id:'myqueue',   name:'My call queue',     desc:'Caregivers worth a proactive call from you today', url:CI+'/schedulers/{me}/queue', ci:true }
+  ]}
+];
+var TOOL_BY_ID = {};
+TOOLS.forEach(function(g){ g.items.forEach(function(t){ TOOL_BY_ID[t.id] = t; }); });
+var DEFAULT_PINS = ['desk','analyzer','fill'];
+/* Always in the menu, so they are not offered as stars a second time there. */
+var FIXED_CALLS = ['calls','coaching','ask'];
+
+var ICON = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  team:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.5 5 5.8"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  coach:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  tool:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+  ask:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 1 1 3.600 2.400c-.700.400-1.100.900-1.100 1.800M12 17h.01"/>',
+  check:'<path d="M4 12.500l5 5L20 6.500"/>'
+};
+function icon(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
+
+var me = { email:'', name:'' };
+var prefs = null;                 // my own saved setup
+var server = { on:false, isDirector:false, team:{} };
+var view = { mode:'me', upn:'' }; // 'me' | 'team' | 'person'
+var feed = null, feedError = null;
+var patch = null, patchError = null;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function el(id){ return document.getElementById(id); }
+function firstName(s){ var f = String(s || '').split(/[ .@]/)[0] || ''; return f ? f.charAt(0).toUpperCase() + f.slice(1) : ''; }
+function initials(s){ return String(s || '?').split(/[ .@]/).filter(Boolean).slice(0,2).map(function(x){ return x.charAt(0).toUpperCase(); }).join(''); }
+/* embed=1 asks Call Intelligence to drop its own side menu and header, so the
+ * page sits inside the hub without a second set of navigation. */
+function toolUrl(t, email){
+  var u = t.url.replace('{me}', encodeURIComponent(email || me.email));
+  return t.ci ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'embed=1' : u;
+}
+
+async function api(endpoint, opts){
+  var t = await window.tributeKsfGate.getToken();
+  opts = opts || {};
+  var headers = Object.assign({}, opts.headers || {});
+  if (t) headers.Authorization = 'Bearer ' + t;
+  return fetch(API + '?endpoint=' + endpoint, Object.assign({}, opts, { headers: headers }));
+}
+
+/* ── Whose hub is on screen ──────────────────────────────────────────────── */
+function viewedPerson(){ return view.mode === 'person' ? (server.team[view.upn] || null) : null; }
+function scopeMarkets(){
+  if (view.mode === 'team') return ALL_MARKETS.slice();
+  var p = viewedPerson();
+  if (p) return (p.markets || []).filter(function(m){ return ALL_MARKETS.indexOf(m) >= 0; });
+  return prefs.markets;
+}
+function scopePins(){
+  var p = viewedPerson();
+  var pins = p ? (p.pins || DEFAULT_PINS) : prefs.pins;
+  return pins.filter(function(id){ return TOOL_BY_ID[id]; });
+}
+function scopeEmail(){ return view.mode === 'person' ? view.upn : me.email; }
+function readOnly(){ return view.mode === 'person'; }
+function scopeLabel(){ var mk = scopeMarkets(); return mk.length === ALL_MARKETS.length ? 'All markets' : mk.length ? mk.join(' · ') : 'No markets set'; }
+
+/* ── Saved setup ─────────────────────────────────────────────────────────── */
+function localKey(){ return 'tribute_sched_hub_prefs:' + (me.email || 'unknown').toLowerCase(); }
+function cleanPrefs(p){
+  if (!p || !Array.isArray(p.markets)) return null;
+  return {
+    markets: p.markets.filter(function(m){ return ALL_MARKETS.indexOf(m) >= 0; }),
+    pins: (Array.isArray(p.pins) ? p.pins : DEFAULT_PINS.slice()).filter(function(id){ return TOOL_BY_ID[id]; })
+  };
+}
+function loadLocal(){ try { return cleanPrefs(JSON.parse(localStorage.getItem(localKey()) || 'null')); } catch (e) { return null; } }
+function saveLocal(){ try { localStorage.setItem(localKey(), JSON.stringify(prefs)); } catch (e) {} }
+function setSaveState(msg){ el('saveState').textContent = msg || ''; }
+function takeServer(d){ server.on = true; server.isDirector = !!(d.viewer && d.viewer.isDirector); server.team = d.team || {}; }
+async function loadSetup(){
+  var mine = null;
+  try { var r = await api('sched_hub'); if (r.ok) { var d = await r.json(); takeServer(d); mine = cleanPrefs(d.mine); } } catch (e) {}
+  var local = loadLocal();
+  prefs = mine || local;
+  var known = !!(prefs && prefs.markets.length);
+  if (!known) prefs = { markets: ALL_MARKETS.slice(), pins: DEFAULT_PINS.slice() };
+  setSaveState(server.on ? '' : 'Setup saved in this browser only.');
+  if (server.on && !mine && local) saveSetup();   // a setup made before the saved feed existed moves up
+  return known;
+}
+async function saveSetup(){
+  saveLocal();
+  if (!server.on) return;
+  try {
+    var r = await api('sched_hub', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ markets: prefs.markets, pins: prefs.pins }) });
+    if (!r.ok) throw new Error('save failed');
+    takeServer(await r.json()); setSaveState('');
+  } catch (e) { setSaveState('Could not save to your account. Kept in this browser.'); }
+}
+
+/* ── Pages ───────────────────────────────────────────────────────────────── */
+var PAGES = { home:'Home', visits:'Open visits', numbers:'My numbers', tools:'All tools', team:'Team overview' };
+function parseHash(){
+  var m = /^#\/tool\/([a-z0-9_-]+)$/i.exec(location.hash);
+  if (m && TOOL_BY_ID[m[1]]) return { page:'tool', tool:m[1] };
+  var p = location.hash.replace(/^#\/?/, '');
+  if (p === 'team' && !(server.isDirector)) p = 'home';
+  return { page: PAGES[p] ? p : 'home', tool:'' };
+}
+function go(target){
+  var h = !target || target === 'home' ? '' : PAGES[target] ? '#/' + target : '#/tool/' + target;
+  if (location.hash === h || (!h && !location.hash)) { route(); return; }
+  if (h) location.hash = h; else { history.pushState('', document.title, location.pathname + location.search); route(); }
+}
+var framedKey = '';
+function route(){
+  if (!prefs) return;                      // sign-in can change the address before the page is ready
+  var r = parseHash(), t = TOOL_BY_ID[r.tool];
+  ['home','visits','numbers','tools','team','tool'].forEach(function(p){ el('p-' + p).classList.toggle('hidden', p !== r.page); });
+  var title = t ? t.name : r.page === 'numbers' ? (view.mode === 'me' ? 'My numbers' : view.mode === 'team' ? 'Team numbers' : 'Their numbers') : PAGES[r.page];
+  el('pageTitle').textContent = title;
+  el('frameReload').classList.toggle('hidden', !t);
+  el('ciSignin').classList.toggle('hidden', !(t && t.ci));
+  el('scope').classList.toggle('hidden', !!t);
+  if (t) {
+    var key = r.tool + '|' + scopeEmail();
+    if (framedKey !== key) { el('frame').src = toolUrl(t, scopeEmail()); framedKey = key; }
+  }
+  window.scrollTo(0, 0);
+  renderNav();
+}
+window.addEventListener('hashchange', route);
+el('frameReload').addEventListener('click', function(){ var t = TOOL_BY_ID[parseHash().tool]; if (t) el('frame').src = toolUrl(t, scopeEmail()); });
+/* Call Intelligence signs people in with Microsoft, and Microsoft's sign-in page
+ * refuses to load inside a frame. So the first time, the sign-in happens in its
+ * own small window; after that the page loads here like any other. */
+el('ciSignin').addEventListener('click', function(){
+  var w = window.open(CI + '/calls', 'ciSignin', 'width=520,height=680');
+  var timer = setInterval(function(){ if (!w || w.closed) { clearInterval(timer); var t = TOOL_BY_ID[parseHash().tool]; if (t) el('frame').src = toolUrl(t, scopeEmail()); } }, 800);
+});
+/* The Suite and KSF pages are on other sites, and a framed page on another site
+ * cannot see that the person already signed in (see entra-auth.js, "Shown inside
+ * the Scheduling Hub"). So the framed page asks, and the hub hands it the same
+ * token it would have fetched for itself. Answered only for the frame this page
+ * opened, and only when that frame is one of Tribute's own sites. */
+var FRAME_ORIGINS = ['https://andrewdobsonn-cell.github.io', 'https://tribute-home-care.github.io']
+  .concat(location.hostname === 'localhost' ? ['http://localhost:8001', 'http://localhost:8002'] : []);
+window.addEventListener('message', async function(e){
+  var d = e.data;
+  if (!d || d.type !== 'tribute-host-token-request') return;
+  if (e.source !== el('frame').contentWindow || FRAME_ORIGINS.indexOf(e.origin) < 0) return;
+  var token = null;
+  try { token = await window.tributeKsfGate.getToken(); } catch (x) {}
+  try { e.source.postMessage({ type:'tribute-host-token', id:d.id, token:token, account:{ username:me.email, name:me.name } }, e.origin); } catch (x) {}
+});
+document.addEventListener('click', function(ev){
+  var c = ev.target.closest && ev.target.closest('[data-pin],[data-go]');
+  if (!c) return;
+  if (c.hasAttribute('data-pin')) {
+    ev.preventDefault();
+    if (readOnly()) return;
+    var id = c.getAttribute('data-pin'), i = prefs.pins.indexOf(id);
+    if (i >= 0) prefs.pins.splice(i, 1); else prefs.pins.push(id);
+    saveSetup(); renderTools(); renderNav();
+    return;
+  }
+  ev.preventDefault(); go(c.getAttribute('data-go'));
+});
+
+/* ── Left rail ───────────────────────────────────────────────────────────── */
+function navItem(target, label, ic, cnt){
+  var r = parseHash(), on = (r.page === 'tool' ? r.tool : r.page) === target;
+  return '<button class="nav-item' + (on ? ' active' : '') + '" data-go="' + esc(target) + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(ic) +
+    '<span class="t">' + esc(label) + '</span>' + (cnt === undefined ? '' : '<span class="nav-cnt' + (cnt ? '' : ' zero') + '">' + cnt + '</span>') + '</button>';
+}
+function renderNav(){
+  var p = viewedPerson(), mine = view.mode === 'me';
+  var soon = scopeRows().filter(function(r){ return r.du <= 1; }).length;
+  var html = '<div class="nav-sec">Work</div>' + (server.isDirector ? navItem('team', 'Team overview', 'team') : '') + navItem('home', 'Home', 'home') +
+    navItem('visits', 'Open visits', 'cal', feed ? soon : undefined) +
+    navItem('numbers', mine ? 'My numbers' : view.mode === 'team' ? 'Team numbers' : 'Their numbers', 'chart');
+  var pins = scopePins().filter(function(id){ return FIXED_CALLS.indexOf(id) < 0; });
+  html += '<div class="nav-sec">' + (p ? 'Their tools' : 'My tools') + '</div>' +
+    (pins.length ? pins.map(function(id){ return navItem(id, TOOL_BY_ID[id].name, 'tool'); }).join('') : '<div class="nav-empty">Star a tool in All tools and it shows here.</div>');
+  var cur = parseHash().tool;
+  if (cur && pins.indexOf(cur) < 0 && FIXED_CALLS.indexOf(cur) < 0 && cur !== 'corrections') html += navItem(cur, TOOL_BY_ID[cur].name, 'tool');
+  html += '<div class="nav-sec">Calls</div>' + navItem('calls', p ? 'Their calls' : 'My calls', 'phone') + navItem('coaching', p ? 'Their coaching' : 'My coaching', 'coach') + navItem('ask', 'Ask', 'ask') +
+    (server.isDirector ? navItem('corrections', 'Corrections', 'check') : '');
+  html += '<div class="nav-sec">More</div>' + navItem('tools', 'All tools', 'grid');
+  el('nav').innerHTML = html;
+
+  var who = p ? { name: p.name || view.upn } : view.mode === 'team' ? { name: 'The whole team' } : { name: me.name || me.email };
+  var sub = server.isDirector ? 'Switch hub' : 'Scheduling Partner';
+  var inner = '<span class="av">' + esc(initials(who.name)) + '</span><span><div class="sb-wname">' + esc(who.name) + '</div><div class="sb-wsub">' + esc(sub) + '</div></span>';
+  el('who').innerHTML = server.isDirector ? '<button class="sb-who" id="whoBtn" title="Open another hub">' + inner + '</button>' : '<div class="sb-who">' + inner + '</div>';
+  if (server.isDirector) el('whoBtn').addEventListener('click', openWho);
+  el('setupBtn').classList.toggle('hidden', !mine);
+  el('banner').classList.toggle('hidden', mine);
+  el('bannerText').innerHTML = view.mode === 'team' ? '<b>Viewing the whole team.</b> Every market together.' : p ? '<b>Viewing ' + esc(p.name || view.upn) + '’s hub</b> as ' + esc(me.name || me.email) + '. Read-only: nothing you do here changes their setup.' : '';
+  el('scope').textContent = scopeLabel();
+}
+function openWho(){
+  var people = Object.keys(server.team).filter(function(u){ return u !== me.email; }).sort(function(a,b){ return String(server.team[a].name || a).localeCompare(String(server.team[b].name || b)); });
+  var cur = view.mode === 'person' ? 'p:' + view.upn : view.mode;
+  var card = function(v, name, sub){ return '<button class="who-card' + (cur === v ? ' on' : '') + '" data-who="' + esc(v) + '"><span class="av">' + esc(initials(name)) + '</span><div class="n">' + esc(name) + '</div><div class="s">' + esc(sub) + '</div></button>'; };
+  el('whoGrid').innerHTML = card('me', me.name || me.email, 'My hub') + card('team', 'The whole team', 'Every market') +
+    people.map(function(u){ var p = server.team[u]; return card('p:' + u, p.name || u, (p.markets || []).length === ALL_MARKETS.length ? 'All markets' : (p.markets || []).join(', ') || 'No markets set'); }).join('');
+  el('whoDlg').showModal();
+}
+el('whoGrid').addEventListener('click', function(ev){ var c = ev.target.closest('[data-who]'); if (!c) return; el('whoDlg').close(); setView(c.getAttribute('data-who')); });
+el('whoClose').addEventListener('click', function(){ el('whoDlg').close(); });
+function setView(v){
+  if (v === 'me' || v === 'team') view = { mode:v, upn:'' };
+  else if (v.indexOf('p:') === 0 && server.team[v.slice(2)]) view = { mode:'person', upn:v.slice(2) };
+  else view = { mode:'me', upn:'' };
+  framedKey = '';
+  renderAll(); go('home');
+}
+el('bannerBack').addEventListener('click', function(){ setView('me'); });
+
+/* ── Open visits ─────────────────────────────────────────────────────────── */
+function tzFor(row){ return row.state === 'Illinois' ? 'America/Chicago' : 'America/New_York'; }
+function clock(iso, row){ var d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', timeZone: tzFor(row) }).replace(':00',''); }
+function timeRange(row){ if (!row.start || !row.end) return ''; var a = clock(row.start, row), b = clock(row.end, row); return a && b ? a + ' to ' + b : ''; }
+var TYPE_LBL = { long:'Long hours', short:'Short hours', overnight:'Overnight', live_in:'Live-in' };
+/* Days from today to the visit, counted on the calendar from the visit's own
+ * date. The feed carries a daysUntil too, but it is counted from the server's
+ * clock and reads one day ahead (today's visits came back as "tomorrow" on
+ * 12/7), so the hub does not use it. */
+function stampDays(rows){
+  var t = new Date(); t.setHours(12,0,0,0); t = t.getTime();
+  rows.forEach(function(r){ r.du = Math.round((new Date(r.date + 'T12:00:00').getTime() - t) / 86400000); });
+}
+function scopeRows(){
+  if (!feed || !feed.rows) return [];
+  var mk = scopeMarkets();
+  return feed.rows.filter(function(r){ return mk.indexOf(r.market) >= 0 && r.du >= 0; });
+}
+function byStart(a,b){ return (a.du - b.du) || String(a.start||'').localeCompare(String(b.start||'')); }
+/* Viv does not allow itself to be shown inside another site, so a client name
+ * is the one link in the hub that has to open a new tab. */
+function clientLink(r){
+  return r.cid ? '<a class="nm" target="_blank" rel="noopener" title="Opens this client’s visits in Viv, in a new tab" href="' + VIV + '/clients/' + esc(r.cid) + '/dashboard/scheduling/visits">' + esc(r.client) + '</a>' : '<span class="nm">' + esc(r.client) + '</span>';
+}
+function isNew(r){ return r.createdDaysAgo !== null && r.createdDaysAgo !== undefined && r.createdDaysAgo <= 7; }
+function feedFailed(box){
+  box.innerHTML = '<div class="cb"><b>Open visits could not be loaded.</b><div class="cs">' + esc(feedError) + '</div><button class="btn retry-feed" style="margin-top:10px">Try again</button></div>';
+  box.querySelector('.retry-feed').addEventListener('click', loadFeed);
+}
+function renderHome(){
+  var h = new Date().getHours(), part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  var p = viewedPerson(), first = firstName(me.name || me.email);
+  el('greeting').textContent = view.mode === 'team' ? 'The whole team' : p ? (p.name || view.upn) : part + (first ? ', ' + first + '!' : '');
+  var rows = scopeRows();
+  el('subGreeting').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + ' · ' + scopeLabel() +
+    (feed && feed.generatedAt ? ' · Viv data from ' + new Date(feed.generatedAt).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) : '');
+  el('railNumTitle').textContent = view.mode === 'me' ? 'My numbers' : view.mode === 'team' ? 'Team numbers' : 'Their numbers';
+  if (feedError) { el('attn').innerHTML = ''; feedFailed(el('todayList')); el('railDays').innerHTML = ''; return; }
+  if (!feed) return;
+  var c0 = [], c1 = [], c7 = 0;
+  rows.forEach(function(r){ if (r.du === 0) c0.push(r); if (r.du === 1) c1.push(r); if (r.du <= 6) c7++; });
+  var first0 = c0.slice().sort(byStart)[0], first1 = c1.slice().sort(byStart)[0];
+  var card = function(cls, n, label, sub){ return '<button class="attn-card ' + cls + '" data-go="visits"><div class="attn-n">' + n + '</div><div class="attn-l">' + esc(label) + '</div><div class="attn-s">' + esc(sub) + '</div></button>'; };
+  el('attn').innerHTML =
+    card(c0.length ? 'bad' : '', c0.length, 'Open today', first0 ? 'Earliest starts ' + (clock(first0.start, first0) || 'today') : 'Nothing open today') +
+    card(c1.length ? 'warn' : '', c1.length, 'Open tomorrow', first1 ? 'Earliest starts ' + (clock(first1.start, first1) || 'tomorrow') : 'Nothing open tomorrow') +
+    card('info', c7, 'Next 7 days', 'Including today') +
+    card('', rows.length, 'Next 30 days', feed.rowsTruncated ? 'List capped at 1,000' : 'Everything open');
+
+  /* Today's list: what to work first. Today and tomorrow, soonest start first.
+     If both are clear, the next visits coming, so the page is never just empty. */
+  var urgent = rows.filter(function(r){ return r.du <= 1; }).sort(byStart), ahead = false;
+  if (!urgent.length) { urgent = rows.slice().sort(byStart).slice(0, 8); ahead = true; }
+  var SHOW = 10, list = urgent.slice(0, SHOW);
+  el('listStamp').textContent = ahead && urgent.length ? 'Today and tomorrow are covered. Next up:' : '';
+  if (!list.length) el('todayList').innerHTML = '<div class="cb"><div class="empty">Nothing open in these markets in the next 30 days.</div></div>';
+  else el('todayList').innerHTML = '<table class="today-list"><thead><tr><th>Client</th><th>Why it’s here</th><th>Next step</th><th></th></tr></thead><tbody>' +
+    list.map(function(r, i){
+      var t = clock(r.start, r), day = r.du === 0 ? 'today' : r.du === 1 ? 'tomorrow' : new Date(r.date + 'T12:00:00').toLocaleDateString('en-US', { weekday:'long' });
+      var when = 'Open ' + day + (t ? ', starts ' + t : '');
+      var det = [timeRange(r), r.hours ? r.hours + 'h' : '', r.community && r.community !== 'Private Home' ? r.community : ''].filter(Boolean).join(' · ');
+      return '<tr class="' + (r.du === 0 ? 'hot' : r.du === 1 ? 'warm' : '') + (i % 2 ? ' alt' : '') + '">' +
+        '<td>' + clientLink(r) + '<div class="cs">' + esc(r.market) + '</div></td>' +
+        '<td class="why"><b class="' + (r.du === 0 ? 'bad' : r.du === 1 ? 'warn' : '') + '">' + esc(when) + '</b> <span class="pill ' + esc(r.type || '') + '">' + esc(TYPE_LBL[r.type] || 'Visit') + '</span>' + (isNew(r) ? ' <span class="pill new" title="This visit was created in the last week">New this week</span>' : '') +
+          '<span class="det">' + esc(det) + '</span></td>' +
+        '<td>Find a caregiver for this visit</td>' +
+        '<td class="r"><button class="btn sm primary" data-go="desk">Open</button></td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<div class="foot-row"><span>' + (urgent.length > SHOW ? '<button class="link" data-go="visits">Show ' + (urgent.length - SHOW) + ' more ↓</button>' : 'Open takes you to the Scheduling Desk.') + '</span>' +
+    '<button class="link" data-go="fill">See who could take them</button></div>';
+
+  var counts = {}; rows.forEach(function(r){ if (r.du <= 6) counts[r.du] = (counts[r.du] || 0) + 1; });
+  var max = Math.max.apply(null, [1].concat(Object.keys(counts).map(function(k){ return counts[k]; })));
+  var days = '';
+  for (var d = 0; d <= 6; d++) {
+    var dt = new Date(); dt.setDate(dt.getDate() + d);
+    var lbl = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : dt.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+    var n = counts[d] || 0;
+    days += '<button class="daybar ' + (d === 0 ? 'today' : d === 1 ? 'tom' : '') + '" data-go="visits"><span>' + esc(lbl) + '</span><span><i style="width:' + (n ? Math.max(4, Math.round(n / max * 100)) : 0) + '%"></i></span><span class="n">' + n + '</span></button>';
+  }
+  el('railDays').innerHTML = days;
+}
+function renderVisits(){
+  var box = el('visitsCard');
+  if (feedError) { feedFailed(box); return; }
+  if (!feed) { box.innerHTML = '<div class="cb cs" style="padding-top:14px">Loading open visits…</div>'; return; }
+  var rows = scopeRows(), week = rows.filter(function(r){ return r.du <= 6; });
+  el('visitsSub').textContent = week.length + ' open in the next 7 days, ' + rows.length + ' in the next 30 · ' + scopeLabel();
+  if (!week.length) { box.innerHTML = '<div class="cb" style="padding-top:14px"><div class="empty">Nothing open in these markets in the next 7 days.</div></div>'; return; }
+  var byDay = {};
+  week.forEach(function(r){ (byDay[r.date] = byDay[r.date] || []).push(r); });
+  box.innerHTML = Object.keys(byDay).sort().map(function(date, i){
+    var list = byDay[date].slice().sort(byStart), du = list[0].du;
+    var dLabel = new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' });
+    var when = du === 0 ? '<span style="color:var(--bad)">Today</span> · ' : du === 1 ? '<span style="color:var(--warn)">Tomorrow</span> · ' : '';
+    return '<details class="day"' + (i < 2 ? ' open' : '') + '><summary><span>' + when + esc(dLabel) + '</span><span class="cs num">' + list.length + ' open</span></summary><table><tbody>' +
+      list.map(function(r){
+        return '<tr><td class="num" style="white-space:nowrap;color:var(--ink-2);width:170px">' + esc(timeRange(r) || 'Time not set') + '</td>' +
+          '<td>' + clientLink(r) + (r.community && r.community !== 'Private Home' ? '<span class="cs"> · ' + esc(r.community) + '</span>' : '') + '</td>' +
+          '<td class="cs" style="white-space:nowrap">' + esc(r.market) + '</td>' +
+          '<td style="white-space:nowrap"><span class="pill ' + esc(r.type || '') + '">' + esc(TYPE_LBL[r.type] || 'Visit') + '</span>' + (isNew(r) ? ' <span class="pill new">New this week</span>' : '') + '</td>' +
+          '<td class="num r" style="color:var(--ink-2)">' + (r.hours ? r.hours + 'h' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></details>';
+  }).join('') + '<div class="foot-row"><span>A client name opens their visits in Viv, in a new tab.</span><span><button class="link" data-go="desk">Work these in the Scheduling Desk</button> &nbsp;·&nbsp; <button class="link" data-go="fill">See who could take them</button></span></div>';
+}
+async function loadFeed(){
+  feedError = null; feed = null;
+  try {
+    var r = await api('open_visits');
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Your sign-in was not accepted for this data. Sign out and back in, then try again.' : 'The data service answered with an error (' + r.status + ').');
+    var d = await r.json();
+    if (!d || d.error) throw new Error((d && d.error) || 'The data service returned nothing.');
+    stampDays(d.rows || []);
+    feed = d;
+  } catch (e) { feedError = (e && e.message) || 'Something went wrong reaching the data service.'; }
+  renderHome(); renderVisits(); renderNav(); renderByMarket();
+}
+
+/* ── Numbers: the Scheduling KSF for a set of markets ────────────────────── */
+function sundayOfToday(){ var d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function closedWeeks(){ var cut = sundayOfToday(); return ((patch && patch.weeks) || []).filter(function(w){ return w < cut; }); }
+function val(m, key, wk){ var s = patch.markets[m] && patch.markets[m][key]; var v = s ? s[wk] : null; return typeof v === 'number' && isFinite(v) ? v : null; }
+function sum(markets, key, wk){ var t = 0, any = false; markets.forEach(function(m){ var v = val(m, key, wk); if (v !== null) { t += v; any = true; } }); return any ? t : null; }
+/* Each returns null when the week cannot honestly be scored (payroll not run
+ * yet, or nothing to divide by) so the card shows the last week that can. */
+var METRICS = [
+  { id:'gm', label:'Gross margin', fmt:'pct', good:'up', help:'Hourly revenue left after caregiver pay, overtime, incentives, rides and Tribute Secure admin time.',
+    calc:function(mk, wk){ var rev = sum(mk,'Hourly Revenue',wk)||0, reg = sum(mk,'Hourly Regular Pay',wk)||0, ot = sum(mk,'Hourly OT',wk)||0;
+      if (!rev || (reg === 0 && ot === 0)) return null;
+      return (rev - (reg + ot + (sum(mk,'Incentives (Actual)',wk)||0) + (sum(mk,'Lyft/Uber Costs (Actual)',wk)||0) + (sum(mk,'TS Admin (Actual)',wk)||0))) / rev; } },
+  { id:'ot', label:'Overtime', fmt:'pct', good:'down', help:'Overtime pay as a share of hourly revenue.',
+    calc:function(mk, wk){ var rev = sum(mk,'Hourly Revenue',wk)||0, reg = sum(mk,'Hourly Regular Pay',wk)||0, ot = sum(mk,'Hourly OT',wk)||0;
+      if (!rev || (reg === 0 && ot === 0)) return null; return ot / rev; } },
+  { id:'mf', label:'Match failures', fmt:'num', good:'down', help:'Client complaints recorded as a match failure that week.',
+    calc:function(mk, wk){ var tv = sum(mk,'Total Visits',wk); if (!tv) return null; return sum(mk,'Match Failure',wk) || 0; },
+    sub:function(mk, wk){ var tv = sum(mk,'Total Visits',wk), mf = sum(mk,'Match Failure',wk)||0; return tv ? (mf/tv*100).toFixed(2) + '% of ' + Math.round(tv).toLocaleString() + ' visits' : ''; } },
+  { id:'visits', label:'Visits', fmt:'num', good:'up', help:'Visits delivered that week, hourly and live-in.',
+    calc:function(mk, wk){ var tv = sum(mk,'Total Visits',wk); return tv ? tv : null; } },
+  /* A market at exactly 0% utilization is the feed having no worked hours for
+   * that week, not caregivers sitting idle, so zero is treated as missing.
+   * latestOnly: an old utilization figure is worse than none (the feed went to
+   * zero from the week of Nov 8), so this card never falls back to an earlier
+   * week the way gross margin does. */
+  { id:'util', label:'Utilization', fmt:'pct', good:'up', latestOnly:true, help:'Hours caregivers worked against the hours they have available. Weighted by capacity.',
+    calc:function(mk, wk){ var cap = 0, wc = 0; mk.forEach(function(m){ var c = val(m,'Util Capacity',wk), u = val(m,'Utilization',wk); if (c && u) { cap += c; wc += (u/100)*c; } }); return cap ? wc / cap : null; } },
+  { id:'rev', label:'Hourly revenue', fmt:'usd', good:'up', help:'Billed hourly revenue for the week. Live-in is not included, same as the KSF.',
+    calc:function(mk, wk){ var r = sum(mk,'Hourly Revenue',wk); return r ? r : null; } }
+];
+function fmtVal(v, fmt){
+  if (v === null || v === undefined) return '—';
+  if (fmt === 'pct') return (v*100).toFixed(1) + '%';
+  if (fmt === 'usd') return v >= 1e6 ? '$' + (v/1e6).toFixed(2) + 'M' : '$' + Math.round(v/1000).toLocaleString() + 'K';
+  return Math.round(v).toLocaleString();
+}
+function fmtDelta(cur, prev, fmt){
+  if (cur === null || prev === null || prev === undefined) return null;
+  var d = cur - prev;
+  if (fmt === 'pct') { if (Math.abs(d*100) < 0.05) return { dir:0, text:'No change' }; return { dir: d > 0 ? 1 : -1, text: Math.abs(d*100).toFixed(1) + ' pts' }; }
+  if (fmt === 'usd') { if (!prev || Math.abs(d/prev) < 0.0005) return { dir:0, text:'No change' }; return { dir: d > 0 ? 1 : -1, text: Math.abs(d/prev*100).toFixed(1) + '%' }; }
+  if (Math.round(d) === 0) return { dir:0, text:'No change' };
+  return { dir: d > 0 ? 1 : -1, text: String(Math.abs(Math.round(d))) };
+}
+function wkLabel(w){ return 'Week of ' + new Date(w + 'T12:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' }); }
+function spark(vals){
+  var pts = vals.map(function(v, i){ return { i:i, v:v }; }).filter(function(p){ return p.v !== null; });
+  if (pts.length < 2) return '';
+  var lo = Math.min.apply(null, pts.map(function(p){ return p.v; })), hi = Math.max.apply(null, pts.map(function(p){ return p.v; }));
+  var W = 120, H = 30, n = vals.length - 1 || 1, span = (hi - lo) || 1;
+  var xy = pts.map(function(p){ return [ (p.i/n)*(W-6)+3, H-3 - ((p.v-lo)/span)*(H-6) ]; });
+  var last = xy[xy.length-1];
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><polyline fill="none" stroke="#D6D0CB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="' + xy.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ') + '"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.5" fill="#231F20"/></svg>';
+}
+function scoreMetric(m, mk, weeks){
+  var series = weeks.map(function(w){ return m.calc(mk, w); });
+  var li = -1; for (var i = series.length - 1; i >= 0; i--) { if (series[i] !== null) { li = i; break; } }
+  if (li < 0 || (m.latestOnly && li !== series.length - 1)) return { series: m.latestOnly ? [] : series, cur:null, stale: li >= 0 ? weeks[li] : '' };
+  var pi = -1; for (var j = li - 1; j >= 0; j--) { if (series[j] !== null) { pi = j; break; } }
+  return { series:series, cur:series[li], week:weeks[li], prev: pi >= 0 ? series[pi] : null, sub: m.sub ? m.sub(mk, weeks[li]) : '' };
+}
+function deltaHtml(m, s){
+  var d = fmtDelta(s.cur, s.prev, m.fmt);
+  if (s.cur === null) return { cls:'flat', text: s.stale ? 'No current data. The feed last had this for the w' + wkLabel(s.stale).slice(1) : 'Not available for these markets yet' };
+  if (!d) return { cls:'flat', text:'First week on record' };
+  if (!d.dir) return { cls:'flat', text:d.text };
+  var good = (d.dir > 0) === (m.good === 'up');
+  return { cls: (d.dir > 0 ? 'up-' : 'down-') + (good ? 'good' : 'bad'), text: (d.dir > 0 ? '▲ Up ' : '▼ Down ') + d.text, tail:' on the week before' };
+}
+function renderNumbers(){
+  var box = el('kpis'), rail = el('railNums');
+  if (patchError) {
+    var msg = '<b>The numbers could not be loaded.</b><div class="cs">' + esc(patchError) + '</div>';
+    rail.innerHTML = msg; box.innerHTML = '<div class="empty">' + msg + '<button class="btn" style="margin-top:10px" id="retryNum">Try again</button></div>';
+    el('retryNum').addEventListener('click', loadPatch); el('numNote').textContent = ''; return;
+  }
+  if (!patch) return;
+  var mk = scopeMarkets(), weeks = closedWeeks();
+  if (!weeks.length || !mk.length) { box.innerHTML = '<div class="empty">No closed weeks to show yet.</div>'; rail.innerHTML = '<span class="cs">No closed weeks yet.</span>'; return; }
+  var scored = METRICS.map(function(m){ return { m:m, s:scoreMetric(m, mk, weeks) }; });
+  box.innerHTML = scored.map(function(x){
+    var d = deltaHtml(x.m, x.s);
+    return '<div class="kpi" title="' + esc(x.m.help) + '"><div class="top"><span class="ct">' + esc(x.m.label) + '</span>' + spark(x.s.series) + '</div>' +
+      '<div class="val">' + fmtVal(x.s.cur, x.m.fmt) + '</div><div class="dl ' + d.cls + '">' + esc(d.text) + esc(d.tail || '') + '</div>' +
+      '<div class="wk">' + (x.s.week ? esc(wkLabel(x.s.week)) : '') + (x.s.sub ? ' · ' + esc(x.s.sub) : '') + '</div></div>';
+  }).join('');
+  rail.innerHTML = scored.filter(function(x){ return ['gm','ot','mf','visits'].indexOf(x.m.id) >= 0; }).map(function(x){
+    var d = deltaHtml(x.m, x.s);
+    return '<div class="kv" title="' + esc(x.m.help) + '"><span class="k">' + esc(x.m.label) + (x.s.week ? '<span class="cs" style="display:block;font-size:12px">' + esc(wkLabel(x.s.week)) + '</span>' : '') + '</span>' +
+      '<span><span class="v">' + fmtVal(x.s.cur, x.m.fmt) + '</span><span class="d ' + d.cls + '">' + (x.s.cur === null ? '' : esc(d.text)) + '</span></span></div>';
+  }).join('');
+  el('numNote').textContent = scopeLabel().replace(/ · /g, ', ') + ' combined, from the same weekly snapshot as the Scheduling KSF. ' +
+    'Gross margin and overtime show the latest week payroll has run for, so they can be a week or two behind the others. The numbers are by market: Viv does not record which Scheduling Partner filled a visit.';
+  renderByMarket();
+}
+function byMarketHtml(){
+  var weeks = closedWeeks(), rows = (feed && feed.rows) || [];
+  var html = '<table><thead><tr><th>Market</th><th class="r">Open today</th><th class="r">Open 7 days</th>' +
+    METRICS.map(function(m){ return '<th class="r" title="' + esc(m.help) + '">' + esc(m.label) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  STATES.forEach(function(s){
+    html += '<tr><td colspan="' + (3 + METRICS.length) + '" class="ct" style="background:var(--sb);padding-top:8px;padding-bottom:8px">' + esc(s.key) + '</td></tr>';
+    s.markets.forEach(function(mkt){
+      var o0 = 0, o7 = 0;
+      rows.forEach(function(r){ if (r.market !== mkt || r.du < 0) return; if (r.du === 0) o0++; if (r.du <= 6) o7++; });
+      html += '<tr><td class="nm" style="white-space:nowrap">' + esc(mkt) + '</td><td class="num r" style="' + (o0 ? 'color:var(--bad);font-weight:600' : 'color:var(--ink-3)') + '">' + o0 + '</td><td class="num r">' + o7 + '</td>' +
+        METRICS.map(function(m){ return '<td class="num r">' + fmtVal(scoreMetric(m, [mkt], weeks).cur, m.fmt) + '</td>'; }).join('') + '</tr>';
+    });
+  });
+  return html + '</tbody></table>';
+}
+function renderByMarket(){
+  var box = el('byMarket'), show = view.mode === 'team' && patch;
+  box.classList.toggle('hidden', !show);
+  if (show) box.innerHTML = byMarketHtml();
+  if (server.isDirector) el('byMarketTeam').innerHTML = patch ? byMarketHtml() : '<div class="cb cs">Loading…</div>';
+  renderTeam();
+}
+async function loadPatch(){
+  patchError = null; patch = null;
+  try {
+    var r = await api('scheduling_patch');
+    if (r.status === 202) throw new Error('The weekly snapshot is being rebuilt. It usually takes a few minutes.');
+    if (!r.ok) throw new Error('The data service answered with an error (' + r.status + ').');
+    var d = await r.json();
+    if (!d || !d.markets || !d.weeks) throw new Error('The weekly snapshot came back empty.');
+    patch = d;
+  } catch (e) { patchError = (e && e.message) || 'Something went wrong reaching the data service.'; }
+  renderNumbers();
+}
+
+/* ── All tools ───────────────────────────────────────────────────────────── */
+function renderTools(){
+  var pins = scopePins(), ro = readOnly();
+  el('catalog').innerHTML = TOOLS.map(function(g){
+    return '<div class="grp">' + esc(g.group) + '</div><div class="tools">' + g.items.filter(function(t){ return !t.director || server.isDirector; }).map(function(t){
+      var fixed = FIXED_CALLS.indexOf(t.id) >= 0, on = fixed || pins.indexOf(t.id) >= 0;
+      return '<div class="tool"><button class="open" data-go="' + esc(t.id) + '"><div class="tn">' + esc(t.name) + '</div><div class="td">' + esc(t.desc) + '</div></button>' +
+        '<button class="star' + (on ? ' on' : '') + '" data-pin="' + esc(t.id) + '" aria-pressed="' + on + '"' + (ro || fixed ? ' disabled' : '') +
+        ' title="' + (fixed ? 'Always in your menu' : ro ? 'Their choice' : on ? 'Remove from my menu' : 'Add to my menu') + '" aria-label="' + (on ? 'Remove ' : 'Add ') + esc(t.name) + (on ? ' from' : ' to') + ' my menu">' + (on ? '★' : '☆') + '</button></div>';
+    }).join('') + '</div>';
+  }).join('');
+}
+
+/* ── The team (director) ─────────────────────────────────────────────────── */
+/* The director's landing page: one row per Scheduling Partner, scored on that
+ * person's own markets. Counts here are always the whole company, whichever hub
+ * is open in the rest of the page. */
+function openCounts(markets){
+  var c = { d0:0, d1:0, d7:0 };
+  ((feed && feed.rows) || []).forEach(function(r){ if (r.du < 0 || markets.indexOf(r.market) < 0) return; if (r.du === 0) c.d0++; if (r.du === 1) c.d1++; if (r.du <= 6) c.d7++; });
+  return c;
+}
+function renderTeam(){
+  if (!server.isDirector) return;
+  var ups = Object.keys(server.team).filter(function(u){ return !(u === me.email); })
+    .sort(function(a,b){ return String(server.team[a].name || a).localeCompare(String(server.team[b].name || b)); });
+  var all = openCounts(ALL_MARKETS), covered = {};
+  ups.forEach(function(u){ (server.team[u].markets || []).forEach(function(m){ covered[m] = 1; }); });
+  var uncovered = ALL_MARKETS.filter(function(m){ return !covered[m]; });
+  el('teamSub').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + ' · ' + ups.length + (ups.length === 1 ? ' Scheduling Partner' : ' Scheduling Partners') +
+    (feed && feed.generatedAt ? ' · Viv data from ' + new Date(feed.generatedAt).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) : '');
+  var card = function(cls, n, label, sub){ return '<div class="attn-card ' + cls + '"><div class="attn-n">' + n + '</div><div class="attn-l">' + esc(label) + '</div><div class="attn-s">' + esc(sub) + '</div></div>'; };
+  el('teamAttn').innerHTML = !feed ? '' :
+    card(all.d0 ? 'bad' : '', all.d0, 'Open today', 'Every market') + card(all.d1 ? 'warn' : '', all.d1, 'Open tomorrow', 'Every market') +
+    card('info', all.d7, 'Next 7 days', 'Every market') +
+    card(ups.length && uncovered.length ? 'warn' : '', uncovered.length, uncovered.length === 1 ? 'Market with nobody assigned' : 'Markets with nobody assigned', uncovered.length ? uncovered.join(', ') : 'Every market has someone');
+  if (!ups.length) { el('team').innerHTML = '<div class="cb"><div class="empty">Nobody is on the team list yet. Add each Scheduling Partner with the markets they schedule for, and they appear here with their open visits and numbers. They will see those markets the first time they sign in.</div></div>'; return; }
+  var weeks = patch ? closedWeeks() : [], mById = {}; METRICS.forEach(function(m){ mById[m.id] = m; });
+  var num = function(id, mk){ return patch && weeks.length && mk.length ? fmtVal(scoreMetric(mById[id], mk, weeks).cur, mById[id].fmt) : '\u2014'; };
+  el('team').innerHTML = '<table><thead><tr><th>Person</th><th>Markets</th><th class="r">Open today</th><th class="r">Tomorrow</th><th class="r">7 days</th>' +
+    '<th class="r" title="' + esc(mById.gm.help) + '">Gross margin</th><th class="r" title="' + esc(mById.ot.help) + '">Overtime</th><th class="r" title="' + esc(mById.mf.help) + '">Match failures</th><th></th></tr></thead><tbody>' +
+    ups.map(function(u, i){
+      var p = server.team[u], mk = (p.markets || []).filter(function(m){ return ALL_MARKETS.indexOf(m) >= 0; }), c = openCounts(mk);
+      var mkLbl = mk.length === ALL_MARKETS.length ? 'All markets' : mk.join(', ');
+      return '<tr class="' + (i % 2 ? 'alt' : '') + '"><td><div class="nm">' + esc(p.name || u) + '</div><div class="cs">' + (p.pins ? 'Last change ' + esc(new Date(p.updatedAt || Date.now()).toLocaleDateString('en-US', { month:'short', day:'numeric' })) : 'Has not signed in yet') + '</div></td>' +
+        '<td>' + esc(mkLbl || 'None set') + '</td>' +
+        '<td class="num r" style="' + (c.d0 ? 'color:var(--bad);font-weight:600' : 'color:var(--ink-3)') + '">' + c.d0 + '</td>' +
+        '<td class="num r" style="' + (c.d1 ? 'color:var(--warn);font-weight:600' : 'color:var(--ink-3)') + '">' + c.d1 + '</td><td class="num r">' + c.d7 + '</td>' +
+        '<td class="num r">' + num('gm', mk) + '</td><td class="num r">' + num('ot', mk) + '</td><td class="num r">' + num('mf', mk) + '</td>' +
+        '<td class="r" style="white-space:nowrap"><button class="btn sm" data-view="' + esc(u) + '">Open their hub</button> <button class="btn sm" data-edit="' + esc(u) + '">Markets</button></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+el('team').addEventListener('click', function(ev){
+  var v = ev.target.getAttribute('data-view'), e = ev.target.getAttribute('data-edit');
+  if (v) setView('p:' + v);
+  if (e) openSetup({ forUpn: e });
+});
+el('addPerson').addEventListener('click', function(){ openSetup({ add:true }); });
+
+/* ── Markets dialog: mine, or (director) someone else's ──────────────────── */
+var draftMarkets = [], setupCtx = {};
+function renderSetupMarkets(){
+  el('setupMarkets').innerHTML = STATES.map(function(s){
+    var allOn = s.markets.every(function(m){ return draftMarkets.indexOf(m) >= 0; });
+    return '<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:13.5px">' + esc(s.key) + '</b>' +
+      '<button type="button" class="link" style="font-size:12.5px" data-state="' + esc(s.key) + '">' + (allOn ? 'Clear' : 'Select all') + '</button></div><div style="display:flex;flex-wrap:wrap;gap:7px">' +
+      s.markets.map(function(m){ var on = draftMarkets.indexOf(m) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-market="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') + '</div></div>';
+  }).join('');
+}
+function openSetup(ctx){
+  setupCtx = ctx || {};
+  var other = setupCtx.forUpn ? server.team[setupCtx.forUpn] : null;
+  draftMarkets = setupCtx.add ? [] : other ? (other.markets || []).slice() : prefs.markets.slice();
+  el('setupTitle').textContent = setupCtx.add ? 'Add a person' : other ? 'Markets for ' + (other.name || setupCtx.forUpn) : setupCtx.first ? 'Welcome. Which markets do you schedule for?' : 'My markets';
+  el('setupHelp').textContent = setupCtx.add ? 'Enter their work email and pick the markets they schedule for. They will see those markets the first time they sign in.'
+    : other ? 'Pick the markets this person schedules for. Their hub changes the next time they open it.'
+    : 'Your open visits and your numbers follow this choice. You can change it any time.';
+  el('setupWho').classList.toggle('hidden', !setupCtx.add);
+  el('whoEmail').value = ''; el('whoName').value = '';
+  el('setupCancel').classList.toggle('hidden', !!setupCtx.first);
+  el('setupNote').textContent = '';
+  renderSetupMarkets();
+  el('setupDlg').showModal();
+}
+el('setupMarkets').addEventListener('click', function(ev){
+  var m = ev.target.getAttribute('data-market'), s = ev.target.getAttribute('data-state');
+  if (m) { var i = draftMarkets.indexOf(m); if (i >= 0) draftMarkets.splice(i, 1); else draftMarkets.push(m); }
+  else if (s) {
+    var st = STATES.filter(function(x){ return x.key === s; })[0];
+    var allOn = st.markets.every(function(x){ return draftMarkets.indexOf(x) >= 0; });
+    draftMarkets = draftMarkets.filter(function(x){ return st.markets.indexOf(x) < 0; });
+    if (!allOn) draftMarkets = draftMarkets.concat(st.markets);
+  } else return;
+  renderSetupMarkets();
+});
+el('setupSave').addEventListener('click', async function(){
+  var note = el('setupNote');
+  if (!draftMarkets.length) { note.textContent = 'Pick at least one market.'; return; }
+  var markets = ALL_MARKETS.filter(function(m){ return draftMarkets.indexOf(m) >= 0; });
+  if (setupCtx.add || setupCtx.forUpn) {
+    var body = { forUpn: setupCtx.forUpn, markets: markets };
+    if (setupCtx.add) {
+      body.forUpn = el('whoEmail').value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.forUpn)) { note.textContent = 'Enter their work email.'; return; }
+      if (el('whoName').value.trim()) body.name = el('whoName').value.trim();
+    }
+    try {
+      var r = await api('sched_hub', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) { note.textContent = d.error ? 'Not saved: ' + d.error + '.' : 'Not saved. Try again.'; return; }
+      takeServer(d);
+    } catch (e) { note.textContent = 'Not saved. Try again.'; return; }
+    el('setupDlg').close(); renderAll();
+    return;
+  }
+  prefs.markets = markets;
+  el('setupDlg').close();
+  saveSetup(); renderAll();
+});
+el('setupCancel').addEventListener('click', function(){ el('setupDlg').close(); });
+el('setupDlg').addEventListener('cancel', function(ev){ if (setupCtx.first) ev.preventDefault(); });
+el('setupBtn').addEventListener('click', function(){ openSetup({}); });
+
+function renderAll(){ renderNav(); renderHome(); renderVisits(); renderNumbers(); renderTools(); renderTeam(); }
+
+/* ── Start ───────────────────────────────────────────────────────────────── */
+(async function start(){
+  if (window.TributeBrand) el('logo').src = window.TributeBrand.logo;
+  var acct = await window.tributeKsfGate.getAccount();
+  if (!acct) return;                       // the sign-in overlay is showing
+  me.email = (acct.username || '').toLowerCase(); me.name = acct.name || '';
+  var known = await loadSetup();
+  if (server.isDirector && !location.hash) location.hash = '#/team';   // a director's landing page is the team
+  renderAll(); route();
+  loadFeed(); loadPatch();
+  if (!known) openSetup({ first:true });
+})();
+</script>
+</body>
+</html>
